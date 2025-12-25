@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-white mb-0">Analytics & Reports</h2>
+            <p class="text-white-50">Real-time performance metrics</p>
+        </div>
+        <div class="btn-group bg-dark border border-secondary rounded-3">
+            <button class="btn btn-sm btn-outline-secondary text-white active border-0">6 Months</button>
+            <button class="btn btn-sm btn-outline-secondary text-white-50 border-0">Year</button>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="card p-4 h-100 border-secondary bg-dark bg-opacity-50">
+                <h5 class="mb-4 text-white">Revenue Trends</h5>
+                <div class="chart-container" style="position: relative; height:300px;">
+                    <canvas id="revenueChart"></canvas> 
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-4 h-100 border-secondary bg-dark bg-opacity-50">
+                <h5 class="mb-4 text-white">Member Plans</h5>
+                <div class="chart-container" style="position: relative; height:300px; display: flex; justify-content: center;">
+                    <canvas id="planChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-3">
+            <div class="card p-3 text-center border-secondary bg-dark bg-opacity-50">
+                <div class="text-white-50 small text-uppercase fw-bold mb-2">New Joinees</div>
+                <div class="fs-1 fw-bold text-white">{{ new_members_count }}</div>
+                <div class="small text-success"><i class="bi bi-arrow-up"></i> This Month</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center border-secondary bg-dark bg-opacity-50">
+                <div class="text-white-50 small text-uppercase fw-bold mb-2">Renewals</div>
+                <div class="fs-1 fw-bold text-info">{{ renewals_count }}</div>
+                <div class="small text-white-50">Retained Members</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center border-secondary bg-dark bg-opacity-50">
+                <div class="text-white-50 small text-uppercase fw-bold mb-2">Dropouts</div>
+                <div class="fs-1 fw-bold text-danger">{{ dropouts_count }}</div>
+                <div class="small text-white-50">Inactive recently</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 text-center border-secondary bg-dark bg-opacity-50">
+                <div class="text-white-50 small text-uppercase fw-bold mb-2">Attendance Rate</div>
+                <div class="fs-1 fw-bold text-warning">{{ avg_attendance }}%</div>
+                <div class="small text-white-50">Active Members</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // --- STEP 1: READ COLORS FROM CSS ---
+    // This connects JS to your style.css variables
+    const styles = getComputedStyle(document.documentElement);
+    
+    // We 'grab' the specific colors defined in your CSS file
+    const themeColor = styles.getPropertyValue('--accent').trim();   // Gold (#E6AF2E)
+    const primaryColor = styles.getPropertyValue('--primary-color').trim(); // Apple Blue
+    const textColor = styles.getPropertyValue('--text-muted').trim(); // Gray
+    const gridColor = styles.getPropertyValue('--glass-border').trim(); // Faint white
+    
+    // --- STEP 2: PREPARE DATA ---
+    const rawTrendData = {{ monthly_trends | tojson }};
+    const rawPlanData = {{ plan_distribution | tojson }};
+
+    const trendLabels = rawTrendData.map(item => item.month);
+    const trendValues = rawTrendData.map(item => item.revenue);
+    const planLabels = rawPlanData.map(item => item.name);
+    const planValues = rawPlanData.map(item => item.count);
+
+    // --- STEP 3: REVENUE CHART ---
+    const ctxRev = document.getElementById('revenueChart');
+    if(ctxRev) {
+        new Chart(ctxRev, {
+            type: 'line',
+            data: {
+                labels: trendLabels,
+                datasets: [{
+                    label: 'Revenue (₹)',
+                    data: trendValues,
+                    // USE THE CSS VARIABLE HERE:
+                    borderColor: themeColor, 
+                    backgroundColor: themeColor + '20', // Adds 20% opacity to your theme color
+                    borderWidth: 3,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: themeColor,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        backgroundColor: 'rgba(0,0,0,0.8)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: gridColor,
+                        borderWidth: 1
+                    }
+                },
+                scales: {
+                    x: { 
+                        grid: { color: 'transparent' },
+                        ticks: { color: textColor }
+                    },
+                    y: { 
+                        grid: { color: gridColor },
+                        ticks: { color: textColor },
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+
+    // --- STEP 4: PLAN CHART ---
+    const ctxPlan = document.getElementById('planChart');
+    if(ctxPlan) {
+        new Chart(ctxPlan, {
+            type: 'doughnut',
+            data: {
+                labels: planLabels,
+                datasets: [{
+                    data: planValues,
+                    backgroundColor: [
+                        themeColor,    // Primary Theme Color (Gold)
+                        primaryColor,  // Secondary Theme Color (Blue)
+                        '#32D74B',     // Green (Success)
+                        '#FF453A',     // Red (Danger)
+                        '#BF5AF2'      // Purple (Extra)
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { 
+                            color: textColor, 
+                            padding: 20,
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

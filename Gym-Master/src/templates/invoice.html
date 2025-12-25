@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice #{{ transaction.invoice_number }}</title>
+    <style>
+        :root { --accent: #E6AF2E; --dark: #121110; --text: #191716; }
+        body { font-family: 'Inter', sans-serif; color: var(--text); max-width: 800px; margin: 40px auto; padding: 40px; border: 1px solid #eee; border-radius: 20px; }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 60px; }
+        .brand { font-size: 24px; font-weight: 900; letter-spacing: 2px; color: var(--dark); }
+        .brand span { color: var(--accent); }
+        
+        .invoice-meta { text-align: right; }
+        .invoice-meta h1 { font-size: 40px; margin: 0; color: #eee; position: absolute; right: 40px; top: 20px; z-index: -1; }
+        
+        .info-section { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 50px; }
+        .label { font-size: 10px; text-transform: uppercase; font-weight: 800; color: #999; letter-spacing: 1px; margin-bottom: 8px; }
+        .value { font-weight: 600; font-size: 15px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { text-align: left; padding: 15px; border-bottom: 2px solid var(--dark); font-size: 12px; text-transform: uppercase; }
+        td { padding: 20px 15px; border-bottom: 1px solid #eee; }
+        
+        .total-box { background: var(--dark); color: white; padding: 30px; border-radius: 15px; margin-top: 40px; display: flex; justify-content: space-between; align-items: center; }
+        .total-amount { font-size: 28px; font-weight: 800; color: var(--accent); }
+        
+        @media print { .no-print { display: none; } body { margin: 0; border: none; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="brand">IRON<span>LIFTER</span></div>
+        <div class="invoice-meta">
+            <p class="value">#{{ transaction.invoice_number }}</p>
+            <p class="label">Date: {{ transaction.date.strftime('%d %b, %Y') }}</p>
+        </div>
+    </div>
+
+    <div class="info-section">
+        <div>
+            <div class="label">Billed To</div>
+            <div class="value">{{ member.name }}</div>
+            <div class="value" style="font-weight: 400; opacity: 0.7;">ID: #{{ member.id }}</div>
+            <div class="value" style="font-weight: 400; opacity: 0.7;">{{ member.phone }}</div>
+        </div>
+        <div style="text-align: right;">
+            <div class="label">Payment Details</div>
+            <div class="value">{{ transaction.payment_method }}</div>
+            <div class="value" style="color: var(--accent);">{{ transaction.transaction_type }}</div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th>Validity</th>
+                <th style="text-align: right;">Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>
+                    <div class="value">{{ plan.name }} Membership</div>
+                    <div style="font-size: 12px; color: #666;">Full Access to Gym Facilities</div>
+                </td>
+                <td>{{ plan.duration_days }} Days</td>
+                <td style="text-align: right;" class="value">{{ transaction.amount | format_currency }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="total-box">
+        <div>
+            <div class="label" style="color: #666; margin-bottom: 0;">Total Paid</div>
+            <div style="font-size: 12px; opacity: 0.6;">All taxes included</div>
+        </div>
+        <div class="total-amount">{{ transaction.amount | format_currency }}</div>
+    </div>
+
+    <div style="margin-top: 40px; text-align: center; font-size: 12px; color: #999;">
+        <p>Thank you for being part of IronLifter.</p>
+        <button onclick="window.print()" class="no-print" style="margin-top: 20px; padding: 10px 20px; cursor: pointer;">Print Invoice</button>
+    </div>
+</body>
+</html>

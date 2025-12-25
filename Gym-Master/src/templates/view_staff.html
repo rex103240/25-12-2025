@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header mb-4">
+    <div>
+        <a href="{{ url_for('staff.list_staff') }}" class="text-muted text-decoration-none small fw-bold">
+            <i class="bi bi-arrow-left me-1"></i> Back to Staff
+        </a>
+        <h1 class="mt-2 fw-bold" style="color: var(--text-main);">{{ staff.name }}</h1>
+        <p class="text-primary mb-0">{{ staff.role }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#salaryModal">
+            <i class="bi bi-cash-stack me-2"></i>Pay Salary
+        </button>
+        <button class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#editModal">
+            <i class="bi bi-pencil"></i> Edit
+        </button>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <h5 class="text-white-50 mb-3 small text-uppercase">Contact Info</h5>
+            <ul class="list-unstyled text-white">
+                <li class="mb-3"><i class="bi bi-phone me-3 text-primary"></i>{{ staff.phone }}</li>
+                <li class="mb-3"><i class="bi bi-envelope me-3 text-primary"></i>{{ staff.email or 'No email' }}</li>
+                <li class="mb-3"><i class="bi bi-geo-alt me-3 text-primary"></i>{{ staff.address or 'No address' }}</li>
+            </ul>
+            
+            <hr class="border-secondary my-4">
+            
+            <h5 class="text-white-50 mb-3 small text-uppercase">Employment</h5>
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-white-50">Salary</span>
+                <span class="fw-bold">₹{{ staff.salary }}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+                <span class="text-white-50">Joined</span>
+                <span>{{ staff.join_date }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header"><h5 class="m-0 text-white">Salary History</h5></div>
+            <div class="table-responsive">
+                <table class="table text-white align-middle mb-0">
+                    <thead><tr><th>Date</th><th>Description</th><th class="text-end">Amount</th></tr></thead>
+                    <tbody>
+                        {% for payment in salary_history %}
+                        <tr>
+                            <td class="text-white-50">{{ payment.date }}</td>
+                            <td>{{ payment.description }}</td>
+                            <td class="text-end fw-bold text-success">- ₹{{ payment.amount }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center py-4 text-white-50">No payments recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="salaryModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content card border-0">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-white">Process Salary Payment</h5>
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('staff.pay_salary', id=staff.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body">
+                    <p class="text-white">Confirm payment of <strong>₹{{ staff.salary }}</strong> to {{ staff.name }}?</p>
+                    <p class="text-white-50 small">This will be recorded as an expense for the current month.</p>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="submit" class="btn btn-success w-100">Confirm Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content card border-0">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-white">Edit Profile</h5>
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('staff.edit_staff', id=staff.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Name</label>
+                        <input type="text" name="name" class="form-control" value="{{ staff.name }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Phone</label>
+                        <input type="text" name="phone" class="form-control" value="{{ staff.phone }}" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label text-white-50">Role</label>
+                            <select name="role" class="form-select text-white" style="background:rgba(255,255,255,0.1)">
+                                <option value="Trainer" {{ 'selected' if staff.role == 'Trainer' }}>Trainer</option>
+                                <option value="Manager" {{ 'selected' if staff.role == 'Manager' }}>Manager</option>
+                                <option value="Reception" {{ 'selected' if staff.role == 'Reception' }}>Reception</option>
+                            </select>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label text-white-50">Salary</label>
+                            <input type="number" name="salary" class="form-control" value="{{ staff.salary }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="submit" class="btn btn-primary w-100">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

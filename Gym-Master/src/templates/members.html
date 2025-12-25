@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container fade-in">
+    
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h2 class="fw-bold text-white mb-0">Members</h2>
+            <p class="text-white-50">Manage your gym community</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('members.export_members') }}" class="btn btn-outline-light">
+                <i class="bi bi-download me-1"></i> Export
+            </a>
+            <a href="{{ url_for('members.new_member') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Register
+            </a>
+        </div>
+    </div>
+
+    <div class="card p-0 overflow-hidden">
+        <div class="p-3 border-bottom border-secondary d-flex gap-3 bg-opacity-10 bg-white">
+            <div class="input-group" style="width: 300px;">
+                <span class="input-group-text bg-transparent border-secondary text-white-50"><i class="bi bi-search"></i></span>
+                <input type="text" id="searchInput" class="form-control border-start-0 ps-0" placeholder="Search members..." onkeyup="filterTable()">
+            </div>
+            
+            <select id="statusFilter" class="form-select w-auto" onchange="filterTable()">
+                <option value="">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+            </select>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="membersTable">
+                <thead class="bg-light bg-opacity-10 text-white-50 small text-uppercase">
+                    <tr>
+                        <th class="ps-4">Member Name</th>
+                        <th>Plan</th>
+                        <th>Status</th>
+                        <th>Due Date</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in members %}
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center">
+                                <div class="rounded-circle bg-primary bg-opacity-25 text-primary d-flex align-items-center justify-content-center fw-bold me-3" style="width: 40px; height: 40px;">
+                                    {{ m.name[0] }}
+                                </div>
+                                <div>
+                                    <div class="fw-bold text-white">
+                                        {{ m.name }} 
+                                        <span class="fw-normal text-white-50 small ms-2" style="font-size: 0.8em;">#{{ m.id }}</span>
+                                    </div>
+                                    <div class="small text-white-50">{{ m.phone }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary bg-opacity-50 text-white fw-normal">{{ m.plan_name }}</span>
+                        </td>
+                        <td>
+                           {% if m.status == 'Active' %}
+                               <span class="badge bg-success bg-opacity-25 text-success">Active</span>
+                           {% else %}
+                               <span class="badge bg-danger bg-opacity-25 text-danger">Inactive</span>
+                           {% endif %}
+                        </td>
+                        <td>
+                            {% if m.days_left < 0 %}
+                                <span class="text-danger fw-bold">Overdue ({{ m.days_left|abs }}d)</span>
+                            {% elif m.days_left < 7 %}
+                                <span class="text-warning">Expiring soon ({{ m.days_left }}d)</span>
+                            {% else %}
+                                <span class="text-success">{{ m.days_left }} Days</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="d-flex justify-content-end gap-2">
+                                <a href="{{ url_for('members.view_member', id=m.id) }}" class="btn btn-sm btn-outline-light border-0" title="View Profile">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+
+                                <form action="{{ url_for('members.toggle_status', id=m.id) }}" method="POST" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    {% if m.status == 'Active' %}
+                                    <button type="submit" class="btn btn-sm btn-outline-success border-0" title="Mark Inactive">
+                                        <i class="bi bi-toggle-on fs-5"></i>
+                                    </button>
+                                    {% else %}
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary border-0 text-white-50" title="Mark Active">
+                                        <i class="bi bi-toggle-off fs-5"></i>
+                                    </button>
+                                    {% endif %}
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    const input = document.getElementById("searchInput");
+    const filter = input.value.toUpperCase();
+    const table = document.getElementById("membersTable");
+    const tr = table.getElementsByTagName("tr");
+    const statusFilter = document.getElementById("statusFilter").value;
+
+    for (let i = 1; i < tr.length; i++) {
+        let nameCol = tr[i].getElementsByTagName("td")[0];
+        let statusCol = tr[i].getElementsByTagName("td")[2];
+        
+        if (nameCol && statusCol) {
+            let txtValue = nameCol.textContent || nameCol.innerText;
+            let statusValue = statusCol.textContent || statusCol.innerText;
+            
+            // Allow searching by ID as well now that it's in the text
+            let matchesSearch = txtValue.toUpperCase().indexOf(filter) > -1;
+            let matchesStatus = statusFilter === "" || statusValue.includes(statusFilter);
+            
+            if (matchesSearch && matchesStatus) {
+                tr[i].style.display = "";
+            } else {
+                tr[i].style.display = "none";
+            }
+        }       
+    }
+}
+</script>
+{% endblock %}

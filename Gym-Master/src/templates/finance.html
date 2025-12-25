@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container fade-in">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-white mb-0">Financial Overview</h2>
+            <p class="text-white-50">Track your gym's revenue and expenses</p>
+        </div>
+        
+        <div class="d-flex gap-3">
+            <form action="{{ url_for('finance.finance_dashboard') }}" method="GET" class="d-flex align-items-center position-relative">
+                <i class="bi bi-calendar3 position-absolute text-white-50 ms-3" style="z-index: 5;"></i>
+                <input type="text" 
+                       id="monthPicker"
+                       name="filter_month" 
+                       class="form-control bg-dark text-white border-secondary ps-5" 
+                       value="{{ selected_month }}" 
+                       placeholder="Select Month"
+                       style="width: 220px; cursor: pointer;">
+            </form>
+            
+            <button class="btn btn-warning fw-bold" data-bs-toggle="modal" data-bs-target="#expenseModal">
+                <i class="bi bi-plus-lg me-1"></i> Add Expense
+            </button>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card p-4 h-100 border-success border-opacity-25" style="background: rgba(25, 135, 84, 0.1);">
+                <div class="text-success text-uppercase small fw-bold mb-2">Income</div>
+                <h2 class="fw-bold text-white mb-0">₹ {{ income }}</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-4 h-100 border-danger border-opacity-25" style="background: rgba(220, 53, 69, 0.1);">
+                <div class="text-danger text-uppercase small fw-bold mb-2">Expenses</div>
+                <h2 class="fw-bold text-white mb-0">₹ {{ expense }}</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-4 h-100 {{ 'border-success' if profit >= 0 else 'border-danger' }} border-opacity-25">
+                <div class="text-white-50 text-uppercase small fw-bold mb-2">Net Profit</div>
+                <h2 class="{{ 'text-success' if profit >= 0 else 'text-danger' }} fw-bold mb-0">
+                    ₹ {{ profit }}
+                </h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card h-100 overflow-hidden">
+                <div class="card-header bg-transparent border-bottom border-secondary py-3">
+                    <h5 class="fw-bold text-white mb-0">Recent Income</h5>
+                </div>
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-dark table-hover align-middle mb-0">
+                        <thead class="text-white-50 small text-uppercase sticky-top bg-dark">
+                            <tr>
+                                <th class="ps-4">Date</th>
+                                <th>Member</th>
+                                <th>Plan</th>
+                                <th class="text-end pe-4">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody class="border-top-0">
+                            {% for t in transactions %}
+                            <tr>
+                                <td class="ps-4 text-white-50 small">{{ t.date.strftime('%d %b, %H:%M') }}</td>
+                                <td class="fw-bold text-white">{{ t.member_name }}</td>
+                                <td>
+                                    {% if t.plan_name %}
+                                        <span class="badge bg-secondary bg-opacity-50 text-white border border-secondary border-opacity-25">
+                                            {{ t.plan_name }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-secondary bg-opacity-25 text-white-50">General</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4 text-success fw-bold">+₹{{ t.amount }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-white-50">
+                                    <i class="bi bi-cash-stack display-4 opacity-25 mb-3 d-block"></i>
+                                    No income records found for this month.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-5">
+            <div class="card h-100 overflow-hidden">
+                <div class="card-header bg-transparent border-bottom border-secondary py-3">
+                    <h5 class="fw-bold text-white mb-0">Expense Log</h5>
+                </div>
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-dark table-hover align-middle mb-0">
+                        <thead class="text-white-50 small text-uppercase sticky-top bg-dark">
+                            <tr>
+                                <th class="ps-4">Category</th>
+                                <th>Description</th>
+                                <th class="text-end pe-4">Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for e in expenses %}
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">
+                                        {{ e.category }}
+                                    </span>
+                                </td>
+                                <td class="text-white-50 small">{{ e.description or '-' }}</td>
+                                <td class="text-end pe-4 text-danger fw-bold">-₹{{ e.amount }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center py-5 text-white-50">
+                                    <i class="bi bi-wallet2 display-4 opacity-25 mb-3 d-block"></i>
+                                    No expenses logged.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="expenseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark text-white border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title fw-bold">Record Expense</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('finance.add_expense') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Description</label>
+                        <input type="text" name="description" class="form-control bg-dark text-white border-secondary" required placeholder="e.g. AC Repair">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Amount (₹)</label>
+                        <input type="number" name="amount" class="form-control bg-dark text-white border-secondary" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Category</label>
+                        <select name="category" class="form-select bg-dark text-white border-secondary">
+                            <option value="Maintenance">Maintenance</option>
+                            <option value="Salary">Salary</option>
+                            <option value="Utilities">Utilities</option>
+                            <option value="Equipment">Equipment Purchase</option>
+                            <option value="Rent">Rent</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Date</label>
+                        <input type="date" name="date" class="form-control bg-dark text-white border-secondary" value="{{ now.strftime('%Y-%m-%d') }}">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning fw-bold">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        flatpickr("#monthPicker", {
+            plugins: [],
+            mode: "single",
+            dateFormat: "Y-m",
+            defaultDate: "{{ selected_month }}",
+            theme: "dark", 
+            onChange: function(selectedDates, dateStr, instance) {
+                instance.element.form.submit();
+            }
+        });
+    });
+</script>
+{% endblock %}
